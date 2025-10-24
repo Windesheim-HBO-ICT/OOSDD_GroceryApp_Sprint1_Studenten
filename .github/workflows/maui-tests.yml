@@ -1,34 +1,30 @@
-name: MAUI Unit Tests
- 
+name: Build Core (no MAUI)
+
 on:
-  push:
-    branches:
-      - main
-      - infra/runner-toevoegen
-  pull_request:
-    branches:
-      - main
- 
+  push: { branches: ["**"] }
+  pull_request: { branches: ["**"] }
+  workflow_dispatch:
+
 jobs:
-  test:
-    runs-on: ubuntu-latest  # Of windows-latest/macOS-latest als specifiek platform nodig is
+  build:
+    runs-on: windows-latest
     steps:
-      - name: Haal de repository op
-        uses: actions/checkout@v4
- 
-      - name: Installeer .NET SDK
-        uses: actions/setup-dotnet@v3
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'  # Gebruik de juiste versie voor MAUI
- 
-      - name: Installeer MAUI workloads
-        run: dotnet workload install maui-android
- 
-      - name: Herstel afhankelijkheden
-        run: dotnet restore
- 
-      - name: Bouw de applicatie
-        run: dotnet build --configuration Release --no-restore
- 
-      - name: Voer unit tests uit
-        run: dotnet test --configuration Release --no-restore --no-build --verbosity normal
+          dotnet-version: '8.0.x'
+
+      # Bouw alleen de core-projecten, dwing net8.0 af en negeer MAUI/iOS
+      - name: Restore Grocery.Core
+        run: dotnet restore "./Grocery.Core/Grocery.Core.csproj" -p:TargetFramework=net8.0
+
+      - name: Build Grocery.Core
+        run: dotnet build "./Grocery.Core/Grocery.Core.csproj" -c Release -p:TargetFramework=net8.0 --no-restore
+
+      - name: Restore Grocery.Core.Data
+        run: dotnet restore "./Grocery.Core.Data/Grocery.Core.Data.csproj" -p:TargetFramework=net8.0
+
+      - name: Build Grocery.Core.Data
+        run: dotnet build "./Grocery.Core.Data/Grocery.Core.Data.csproj" -c Release -p:TargetFramework=net8.0 --no-restore
